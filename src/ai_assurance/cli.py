@@ -14,6 +14,7 @@ from ai_assurance import __version__
 from ai_assurance.dataset import Dataset
 from ai_assurance.errors import AssuranceError
 from ai_assurance.gate import GatePolicy, compare
+from ai_assurance.html_report import render_html
 from ai_assurance.report import EvalReport
 from ai_assurance.runner import run_eval
 from ai_assurance.scorers import BUILTIN, Scorer
@@ -32,6 +33,8 @@ def _run(args: argparse.Namespace) -> int:
         scorers,
         target_name=args.target,
         repeats=args.repeats,
+        concurrency=args.concurrency,
+        timeout_s=args.timeout,
     )
     if args.out:
         report.save(args.out)
@@ -81,6 +84,12 @@ def _suite(args: argparse.Namespace) -> int:
     return 0
 
 
+def _report(args: argparse.Namespace) -> int:
+    args.html.write_text(render_html(EvalReport.load(args.report)), encoding="utf-8")
+    print(f"wrote {args.html}")
+    return 0
+
+
 def _gate(args: argparse.Namespace) -> int:
     policy = GatePolicy(
         max_pass_rate_drop=args.max_drop,
@@ -102,6 +111,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--target", required=True, help="package.module:function (trusted code)")
     run.add_argument("--scorer", action="append", choices=sorted(BUILTIN), required=True)
     run.add_argument("--repeats", type=int, default=1)
+    run.add_argument("--concurrency", type=int, default=1)
+    run.add_argument("--timeout", type=float, help="per-call timeout in seconds")
     run.add_argument("--tag")
     run.add_argument("--out", type=pathlib.Path)
     run.set_defaults(func=_run)
@@ -111,6 +122,11 @@ def build_parser() -> argparse.ArgumentParser:
     suite.add_argument("--target", required=True, help="package.module:function (trusted code)")
     suite.add_argument("--out", type=pathlib.Path)
     suite.set_defaults(func=_suite)
+
+    rep = sub.add_parser("report", help="render a saved report as self-contained HTML")
+    rep.add_argument("report", type=pathlib.Path)
+    rep.add_argument("--html", type=pathlib.Path, required=True)
+    rep.set_defaults(func=_report)
 
     gate = sub.add_parser("gate", help="compare candidate to baseline; exit 1 on regression")
     gate.add_argument("baseline", type=pathlib.Path)

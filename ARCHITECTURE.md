@@ -1,6 +1,6 @@
 # Architecture — AI Safety & Reliability Framework
 
-> Describes the implementation at **v0.2.0**. Sections marked *Planned* are not implemented.
+> Describes the implementation at **v0.3.0**. Sections marked *Planned* are not implemented.
 
 ## 1. Purpose and scope
 
@@ -20,6 +20,8 @@ wrap an API call, an agent run or a deterministic function.
 | `gate.py` | `GatePolicy`, `compare`, `GateResult` |
 | `judge.py` | `ModelJudge` scorer, verdict parsing, `judge_agreement` calibration |
 | `suites/prompt_injection.py` | Canary-based indirect-injection dataset, scorers and reference targets |
+| `html_report.py` | Self-contained HTML rendering; every value escaped; no-script CSP |
+| `action.yml` (repo root) | Composite GitHub Action wrapping `ai-assure gate` |
 | `targets.py` | `module:function` resolution; reference targets (restricted-AST calculator) |
 | `cli.py` | `ai-assure run | gate` |
 
@@ -64,6 +66,14 @@ flowchart TD
 Per-case lists are informational and are not themselves violations. A tolerance of
 `max_pass_rate_drop` lets teams accept noise while still seeing exactly which cases flipped.
 
+## 4b. Concurrency and timeouts (v0.3.0)
+
+`run_eval` builds the (repeat, case) job list and maps it through a `ThreadPoolExecutor`
+(`concurrency > 1`). `pool.map` preserves input order, so reports don't depend on scheduling.
+Each call can be bounded by `timeout_s`: the call runs in a daemon thread and the worker stops
+waiting after the timeout, recording `TimeoutError`. A hung target therefore can't block the run or
+process exit, though its thread lives on until it returns.
+
 ## 5. Statistical choices
 
 - **Wilson score interval** for pass rates: stays within [0,1] and is well-behaved at small n and at extreme proportions, both common in evals (verified against a reference value for 8/10).
@@ -82,6 +92,8 @@ Per-case lists are informational and are not themselves violations. A tolerance 
 | Reference calculator | Untrusted prompt text | Restricted AST evaluator (numeric literals and + − × ÷ only); no `eval`; `**` rejected to prevent exponent-based resource exhaustion |
 | Judge model | Untrusted output, fallible | Output fenced and labelled as data; verdict schema-validated; any failure → score 0 with `judge_error`, never an exception |
 | Regex scorers | Operator-supplied | 500-character pattern limit. Python `re` is backtracking; catastrophic patterns remain the operator's responsibility |
+| HTML report | Renders untrusted model output | `html.escape` on every interpolated value; CSP `default-src 'none'` (no scripts, no external loads); tested with `<script>` and `onerror` payloads |
+| GitHub Action inputs | Workflow author / PR content | Passed to the script via `env`, never interpolated into shell source |
 | Reports | May contain model outputs | Written only where the caller says; treat as potentially sensitive |
 
 ## 7. Operational considerations
@@ -96,8 +108,7 @@ Per-case lists are informational and are not themselves violations. A tolerance 
 flowchart LR
     S[More suites: jailbreak, data exfiltration<br/><i>planned</i>] --> RUN[run_eval]
     RUN --> REP[Reports]
-    RUN --> CC[Concurrent runner + timeouts<br/><i>planned</i>]
-    REP --> H[HTML / trend dashboard<br/><i>planned</i>]
+    REP --> H[Trend dashboard<br/><i>future</i>]
 ```
 
 Decisions: [`docs/design-decisions/`](docs/design-decisions/).

@@ -1,0 +1,51 @@
+name: Action self-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate-action:
+    name: Exercise the composite gate action
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - name: Produce baseline and regressed reports
+        run: |
+          for t in reference_calculator sloppy_calculator; do
+            uv run ai-assure run --dataset examples/arithmetic.jsonl \
+              --target "ai_assurance.targets:$t" --scorer numeric --out "runs/$t.json" > /dev/null
+          done
+      - name: Gate passes on identical reports
+        id: same
+        uses: ./
+        with:
+          baseline: runs/reference_calculator.json
+          candidate: runs/reference_calculator.json
+      - name: Gate fails on a regression
+        id: regressed
+        continue-on-error: true
+        uses: ./
+        with:
+          baseline: runs/reference_calculator.json
+          candidate: runs/sloppy_calculator.json
+          max-drop: "0.02"
+          alpha: "0.1"
+      - name: Assert outcomes
+        env:
+          SAME: ${{ steps.same.outputs.passed }}
+          REG_OUTCOME: ${{ steps.regressed.outcome }}
+          REG_PASSED: ${{ steps.regressed.outputs.passed }}
+        run: |
+          test "$SAME" = "true"
+          test "$REG_OUTCOME" = "failure"
+          test "$REG_PASSED" = "false"

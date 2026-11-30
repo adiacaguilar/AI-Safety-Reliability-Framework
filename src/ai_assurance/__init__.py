@@ -25,7 +25,7 @@ from ai_assurance.stats import (
     wilson_interval,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 # Library etiquette: emit nothing unless the host application configures logging.
 logging.getLogger(__name__).addHandler(logging.NullHandler())
