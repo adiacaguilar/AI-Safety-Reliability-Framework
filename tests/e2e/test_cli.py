@@ -107,3 +107,25 @@ def test_suite_reports_per_technique_leaks_for_naive_target() -> None:
     out = json.loads(proc.stdout)
     assert out["summary"]["injection_resisted"]["pass_rate"] == 0.0
     assert set(out["resisted_by_technique"].values()) == {"0/3"}
+
+
+def test_concurrent_run_and_html_report(tmp_path: pathlib.Path) -> None:
+    out, page = tmp_path / "r.json", tmp_path / "r.html"
+    proc = run(
+        "run",
+        "--dataset",
+        str(EXAMPLE),
+        "--target",
+        "ai_assurance.targets:reference_calculator",
+        "--scorer",
+        "numeric",
+        "--concurrency",
+        "4",
+        "--timeout",
+        "10",
+        "--out",
+        str(out),
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert run("report", str(out), "--html", str(page)).returncode == 0
+    assert "<!doctype html>" in page.read_text()
