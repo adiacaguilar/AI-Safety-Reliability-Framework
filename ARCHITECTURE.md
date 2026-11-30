@@ -1,6 +1,6 @@
 # Architecture — AI Safety & Reliability Framework
 
-> Describes the implementation at **v0.1.0**. Sections marked *Planned* are not implemented.
+> Describes the implementation at **v0.2.0**. Sections marked *Planned* are not implemented.
 
 ## 1. Purpose and scope
 
@@ -18,6 +18,8 @@ wrap an API call, an agent run or a deterministic function.
 | `stats.py` | `wilson_interval`, `bootstrap_mean_ci`, `percentile` |
 | `report.py` | `CaseResult`, `ScorerSummary`, `EvalReport` (versioned JSON schema) |
 | `gate.py` | `GatePolicy`, `compare`, `GateResult` |
+| `judge.py` | `ModelJudge` scorer, verdict parsing, `judge_agreement` calibration |
+| `suites/prompt_injection.py` | Canary-based indirect-injection dataset, scorers and reference targets |
 | `targets.py` | `module:function` resolution; reference targets (restricted-AST calculator) |
 | `cli.py` | `ai-assure run | gate` |
 
@@ -55,7 +57,8 @@ flowchart TD
     C --> D[per scorer: majority-vote pass per case → regressed / fixed lists]
     D --> E[floors: candidate pass rate ≥ min_pass_rate]
     E --> F[error rate increase ≤ max_error_rate_increase]
-    F --> G[GateResult passed = no violations]
+    F --> M[per scorer: exact McNemar p on regressed vs fixed;<br/>if alpha set and p < alpha and regressed > fixed → violation]
+    M --> G[GateResult passed = no violations, with p_values]
 ```
 
 Per-case lists are informational and are not themselves violations. A tolerance of
@@ -66,6 +69,8 @@ Per-case lists are informational and are not themselves violations. A tolerance 
 - **Wilson score interval** for pass rates: stays within [0,1] and is well-behaved at small n and at extreme proportions, both common in evals (verified against a reference value for 8/10).
 - **Percentile bootstrap** (2000 resamples, fixed seed) for mean scores: no distributional assumptions; deterministic so reports are reproducible.
 - **Nearest-rank** percentiles for latency: an observed value, never interpolated.
+- **Exact McNemar** (binomial on discordant pairs) for paired pass/fail comparison of two systems on the same cases. Exact rather than χ² because eval suites often have few discordant pairs.
+- **Cohen's kappa** for judge-versus-human agreement, because raw accuracy is inflated when one class dominates.
 
 ## 6. Security boundaries
 
@@ -75,6 +80,7 @@ Per-case lists are informational and are not themselves violations. A tolerance 
 | Target outputs | Untrusted | Type-checked (`str`); only consumed by scorers; regex patterns come from the operator, never from data |
 | `--target module:function` | **Trusted code** | Spec format validated by regex, but importing a module executes it. Equivalent to running a Python script: never pass untrusted specs |
 | Reference calculator | Untrusted prompt text | Restricted AST evaluator (numeric literals and + − × ÷ only); no `eval`; `**` rejected to prevent exponent-based resource exhaustion |
+| Judge model | Untrusted output, fallible | Output fenced and labelled as data; verdict schema-validated; any failure → score 0 with `judge_error`, never an exception |
 | Regex scorers | Operator-supplied | 500-character pattern limit. Python `re` is backtracking; catastrophic patterns remain the operator's responsibility |
 | Reports | May contain model outputs | Written only where the caller says; treat as potentially sensitive |
 
@@ -88,10 +94,9 @@ Per-case lists are informational and are not themselves violations. A tolerance 
 
 ```mermaid
 flowchart LR
-    S[Suites: capability, safety, adversarial<br/><i>planned</i>] --> RUN[run_eval]
-    J[Model-graded scorers + judge calibration<br/><i>planned</i>] --> RUN
+    S[More suites: jailbreak, data exfiltration<br/><i>planned</i>] --> RUN[run_eval]
     RUN --> REP[Reports]
-    REP --> M[McNemar paired test in gate<br/><i>planned</i>]
+    RUN --> CC[Concurrent runner + timeouts<br/><i>planned</i>]
     REP --> H[HTML / trend dashboard<br/><i>planned</i>]
 ```
 

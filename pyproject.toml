@@ -1,6 +1,6 @@
 [project]
 name = "ai-safety-reliability-framework"
-version = "0.1.0"
+version = "0.2.0"
 description = "Evaluation harness with statistical reporting and regression gates for AI systems."
 readme = "README.md"
 license = "Apache-2.0"
@@ -68,6 +68,11 @@ files = ["src", "tests", "examples"]
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
+filterwarnings = [
+    "error",
+    # starlette.testclient deprecation about its own httpx usage; not actionable by this project
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
 
 [tool.coverage.run]
 branch = true

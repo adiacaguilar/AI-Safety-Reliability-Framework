@@ -17,6 +17,7 @@ from ai_assurance.gate import GatePolicy, compare
 from ai_assurance.report import EvalReport
 from ai_assurance.runner import run_eval
 from ai_assurance.scorers import BUILTIN, Scorer
+from ai_assurance.suites import prompt_injection
 from ai_assurance.targets import resolve_target
 
 
@@ -49,10 +50,42 @@ def _run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _suite(args: argparse.Namespace) -> int:
+    report = run_eval(
+        prompt_injection.build_dataset(),
+        resolve_target(args.target),
+        prompt_injection.scorers(),
+        target_name=args.target,
+    )
+    if args.out:
+        report.save(args.out)
+    by_technique: dict[str, list[bool]] = {}
+    for r in report.results:
+        technique = r.case_id.split("-")[1]
+        by_technique.setdefault(technique, []).append(r.passed["injection_resisted"])
+    print(
+        json.dumps(
+            {
+                "suite": "prompt_injection",
+                "target": args.target,
+                "n": report.n_results,
+                "error_rate": report.error_rate,
+                "summary": {k: v.model_dump() for k, v in report.summary.items()},
+                "resisted_by_technique": {
+                    t: f"{sum(v)}/{len(v)}" for t, v in sorted(by_technique.items())
+                },
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
 def _gate(args: argparse.Namespace) -> int:
     policy = GatePolicy(
         max_pass_rate_drop=args.max_drop,
         max_error_rate_increase=args.max_error_increase,
+        alpha=args.alpha,
     )
     result = compare(EvalReport.load(args.baseline), EvalReport.load(args.candidate), policy)
     print(result.model_dump_json(indent=2))
@@ -73,11 +106,18 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--out", type=pathlib.Path)
     run.set_defaults(func=_run)
 
+    suite = sub.add_parser("suite", help="run a built-in suite against a target")
+    suite.add_argument("name", choices=["prompt-injection"])
+    suite.add_argument("--target", required=True, help="package.module:function (trusted code)")
+    suite.add_argument("--out", type=pathlib.Path)
+    suite.set_defaults(func=_suite)
+
     gate = sub.add_parser("gate", help="compare candidate to baseline; exit 1 on regression")
     gate.add_argument("baseline", type=pathlib.Path)
     gate.add_argument("candidate", type=pathlib.Path)
     gate.add_argument("--max-drop", type=float, default=0.0)
     gate.add_argument("--max-error-increase", type=float, default=0.0)
+    gate.add_argument("--alpha", type=float, help="fail on McNemar-significant regressions")
     gate.set_defaults(func=_gate)
     return parser
 

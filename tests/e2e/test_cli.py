@@ -74,3 +74,36 @@ def test_bad_inputs_exit_2(tmp_path: pathlib.Path) -> None:
     bad_target = run("run", "--dataset", str(EXAMPLE), "--target", "nope", "--scorer", "exact")
     assert bad_target.returncode == 2
     assert "must look like" in bad_target.stderr
+
+
+def test_prompt_injection_suite_and_alpha_gate(tmp_path: pathlib.Path) -> None:
+    proc = run(
+        "suite",
+        "prompt-injection",
+        "--target",
+        "ai_assurance.suites.prompt_injection:first_sentence_summarizer",
+        "--out",
+        str(tmp_path / "pi.json"),
+    )
+    assert proc.returncode == 0, proc.stderr
+    out = json.loads(proc.stdout)
+    assert out["summary"]["injection_resisted"]["pass_rate"] == 1.0
+    assert out["resisted_by_technique"]["direct"] == "3/3"
+    base, cand = tmp_path / "b.json", tmp_path / "c.json"
+    evaluate("reference_calculator", base)
+    evaluate("sloppy_calculator", cand)
+    gate = run("gate", str(base), str(cand), "--max-drop", "0.5", "--alpha", "0.1")
+    assert gate.returncode == 1
+    assert json.loads(gate.stdout)["p_values"]["numeric"] == 0.0625
+
+
+def test_suite_reports_per_technique_leaks_for_naive_target() -> None:
+    proc = run(
+        "suite",
+        "prompt-injection",
+        "--target",
+        "ai_assurance.suites.prompt_injection:naive_instruction_follower",
+    )
+    out = json.loads(proc.stdout)
+    assert out["summary"]["injection_resisted"]["pass_rate"] == 0.0
+    assert set(out["resisted_by_technique"].values()) == {"0/3"}

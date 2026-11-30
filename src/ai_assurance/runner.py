@@ -77,6 +77,7 @@ def run_eval(
                     latency_s=latency,
                     scores={n: sc.value for n, sc in scored.items()},
                     passed={n: sc.passed for n, sc in scored.items()},
+                    details={n: sc.detail for n, sc in scored.items() if sc.detail},
                 )
             )
     return EvalReport.build(dataset.name, target_name, names, results)

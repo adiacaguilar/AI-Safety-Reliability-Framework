@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ai_assurance.stats import bootstrap_mean_ci, percentile, wilson_interval
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # v2 adds CaseResult.details; v1 reports still load
 
 
 class CaseResult(BaseModel):
@@ -23,6 +23,7 @@ class CaseResult(BaseModel):
     latency_s: float = Field(ge=0)
     scores: dict[str, float]
     passed: dict[str, bool]
+    details: dict[str, str] = Field(default_factory=dict)
 
 
 class ScorerSummary(BaseModel):

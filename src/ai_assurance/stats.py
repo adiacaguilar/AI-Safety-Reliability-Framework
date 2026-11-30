@@ -59,3 +59,34 @@ def percentile(values: Sequence[float], q: float) -> float:
     ordered = sorted(values)
     rank = max(1, math.ceil(q / 100 * len(ordered)))
     return ordered[rank - 1]
+
+
+def mcnemar_exact(regressions: int, fixes: int) -> float:
+    """Two-sided exact McNemar p-value for paired binary outcomes.
+
+    ``regressions`` = cases that passed in the baseline and fail in the candidate;
+    ``fixes`` = the reverse. Under H0 (no difference) each discordant pair is equally likely to
+    go either way, so the smaller count follows Binomial(n, 0.5). Exact rather than the
+    chi-square approximation because eval suites often have only a handful of discordant pairs.
+    """
+    if regressions < 0 or fixes < 0:
+        raise ValueError("counts must be non-negative")
+    n = regressions + fixes
+    if n == 0:
+        return 1.0
+    k = min(regressions, fixes)
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / float(1 << n)
+    return min(1.0, 2.0 * tail)
+
+
+def cohen_kappa(a: Sequence[bool], b: Sequence[bool]) -> float:
+    """Cohen's kappa for two binary raters: agreement corrected for chance (1 = perfect)."""
+    if len(a) != len(b) or not a:
+        raise ValueError("ratings must be non-empty and of equal length")
+    n = len(a)
+    observed = sum(x == y for x, y in zip(a, b, strict=True)) / n
+    pa, pb = sum(a) / n, sum(b) / n
+    expected = pa * pb + (1 - pa) * (1 - pb)
+    if expected == 1.0:
+        return 1.0 if observed == 1.0 else 0.0
+    return (observed - expected) / (1 - expected)
