@@ -1,6 +1,6 @@
 [project]
 name = "ai-safety-reliability-framework"
-version = "0.2.0"
+version = "0.3.0"
 description = "Evaluation harness with statistical reporting and regression gates for AI systems."
 readme = "README.md"
 license = "Apache-2.0"

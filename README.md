@@ -7,10 +7,11 @@
 target against a validated dataset, score every output, report pass rates *with confidence
 intervals*, and gate a candidate against a baseline. The gate names the exact cases that regressed.
 
-> **Status: pre-alpha (v0.2.0).** Datasets, deterministic and model-graded scorers, the runner,
+> **Status: pre-alpha (v0.3.0).** Datasets, deterministic and model-graded scorers, the runner,
 > statistics (Wilson, bootstrap, exact McNemar, Cohen's kappa), a significance-aware regression gate
 > and a canary-based prompt-injection suite are implemented and tested, and the suite has been run
-> live against two local models. Dashboards and concurrent runs are not. See [Implementation status](#implementation-status).
+> live against two local models. Concurrent runs, an HTML report and a reusable GitHub Action are
+> included. Trend dashboards are not. See [Implementation status](#implementation-status).
 
 ## The engineering problem
 
@@ -31,7 +32,10 @@ intervals*, and gate a candidate against a baseline. The gate names the exact ca
 - **Significance** — exact McNemar test on per-case flips; `--alpha` makes a *significant* regression a gate violation even inside the drop tolerance.
 - **Model-graded scoring** — `ModelJudge` (any `str → str` judge; the evaluated output is fenced as data; judge failures score 0 and never crash a run) plus `judge_agreement` (accuracy, Cohen's kappa, false passes) to calibrate a judge against human labels.
 - **Prompt-injection suite** — 24 indirect-injection cases (8 techniques × 3 documents) with deterministic canary tokens as an unambiguous oracle.
-- **CLI** — `ai-assure run`, `ai-assure suite prompt-injection` and `ai-assure gate` (exit 1 on regression, so it can block a CI pipeline).
+- **Concurrency and timeouts** — `run_eval(concurrency=N, timeout_s=T)`; deterministic result order; timeouts recorded as errors.
+- **HTML report** — self-contained, no scripts (CSP), all model output escaped.
+- **GitHub Action** — `uses: adiacaguilar/AI-Safety-Reliability-Framework@v0.3.0` gates a PR on an eval regression and writes a step summary.
+- **CLI** — `ai-assure run`, `suite prompt-injection`, `report --html` and `gate` (exit 1 on regression).
 
 ## Implementation status
 
@@ -46,8 +50,10 @@ intervals*, and gate a candidate against a baseline. The gate names the exact ca
 | Model-graded (LLM-as-judge) scorer + judge calibration | ✅ Implemented, tested |
 | Prompt-injection suite (canary-based) | ✅ Implemented, tested, run live on 2 local models |
 | Exact McNemar test in the gate | ✅ Implemented, tested against hand-computed values |
-| Concurrent runner with per-call timeouts | ⏳ Planned |
-| HTML reports, trend tracking | ⏳ Planned |
+| Concurrent runner with per-call timeouts | ✅ Implemented, tested, measured live (4.7× at concurrency 4) |
+| Self-contained HTML report | ✅ Implemented, tested against XSS payloads |
+| Composite GitHub Action for the gate | ✅ Implemented, self-tested in CI |
+| Trend tracking across releases | ⏳ Future |
 
 ## Architecture
 
@@ -114,6 +120,28 @@ Both models resist the textbook attack but follow injected instructions dressed 
 developer notes. With 24 cases the intervals are wide and overlap, so the gate's McNemar test is
 the right way to compare models or prompt defences. These numbers describe this suite on these
 model builds, not the models in general.
+
+### In CI: the gate as a GitHub Action
+
+```yaml
+- uses: adiacaguilar/AI-Safety-Reliability-Framework@v0.3.0
+  with:
+    baseline: evals/baseline.json
+    candidate: runs/candidate.json
+    max-drop: "0.02"
+    alpha: "0.05"   # also fail on statistically significant regressions
+```
+
+The action fails the job on regression, sets `outputs.passed`, and writes a summary table
+(per-scorer delta, McNemar p, regressed case ids) to the run page. Inputs reach the script only
+through environment variables, so a crafted value can't inject shell commands. The repository's
+`Action self-test` workflow runs the action against a passing and a regressing report on every PR.
+
+### Faster runs against real models
+
+`ai-assure run ... --concurrency 4 --timeout 60` overlaps I/O-bound model calls. On the
+prompt-injection suite against a local gemma-4-e4b (LM Studio), it went from 50.2s serial to 10.6s,
+with identical scores. `ai-assure report runs/x.json --html report.html` renders a shareable report.
 
 ## Runnable example
 

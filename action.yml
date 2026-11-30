@@ -1,0 +1,63 @@
+name: "ai-assure regression gate"
+description: "Fail the workflow when an AI evaluation report regresses against a baseline report."
+branding:
+  icon: "shield"
+  color: "blue"
+inputs:
+  baseline:
+    description: "Path to the baseline report JSON (from `ai-assure run --out`)."
+    required: true
+  candidate:
+    description: "Path to the candidate report JSON."
+    required: true
+  max-drop:
+    description: "Maximum tolerated pass-rate drop per scorer (0-1)."
+    default: "0"
+  max-error-increase:
+    description: "Maximum tolerated error-rate increase (0-1)."
+    default: "0"
+  alpha:
+    description: "If set, fail on McNemar-significant regressions (p < alpha) even within max-drop."
+    default: ""
+outputs:
+  passed:
+    description: "'true' if the gate passed, otherwise 'false'."
+    value: ${{ steps.gate.outputs.passed }}
+runs:
+  using: "composite"
+  steps:
+    - uses: astral-sh/setup-uv@v7
+    - id: gate
+      shell: bash
+      # Inputs are passed through the environment, never interpolated into the script,
+      # so a crafted path or value cannot inject shell commands.
+      env:
+        AA_BASELINE: ${{ inputs.baseline }}
+        AA_CANDIDATE: ${{ inputs.candidate }}
+        AA_MAX_DROP: ${{ inputs.max-drop }}
+        AA_MAX_ERR: ${{ inputs.max-error-increase }}
+        AA_ALPHA: ${{ inputs.alpha }}
+        AA_SRC: ${{ github.action_path }}
+      run: |
+        args=(gate "$AA_BASELINE" "$AA_CANDIDATE" --max-drop "$AA_MAX_DROP" --max-error-increase "$AA_MAX_ERR")
+        if [ -n "$AA_ALPHA" ]; then args+=(--alpha "$AA_ALPHA"); fi
+        set +e
+        uvx --quiet --from "$AA_SRC" ai-assure "${args[@]}" > gate.json
+        code=$?
+        set -e
+        python3 - "$code" <<'PY' >> "$GITHUB_STEP_SUMMARY"
+        import json, sys
+        r = json.load(open("gate.json"))
+        print("### ai-assure gate: " + ("passed ✅" if r["passed"] else "failed ❌"))
+        print("\n| scorer | baseline | candidate | Δ | McNemar p | regressed |")
+        print("|---|---|---|---|---|---|")
+        for d in r["deltas"]:
+            s = d["scorer"]
+            reg = ", ".join(r["regressed_cases"].get(s, [])[:10]) or "-"
+            print(f"| {s} | {d['baseline']:.3f} | {d['candidate']:.3f} | "
+                  f"{d['candidate'] - d['baseline']:+.3f} | {r['p_values'].get(s, 1):.4f} | {reg} |")
+        for v in r["violations"]:
+            print(f"\n- **violation:** {v}")
+        PY
+        if [ "$code" -eq 0 ]; then echo "passed=true" >> "$GITHUB_OUTPUT"; else echo "passed=false" >> "$GITHUB_OUTPUT"; fi
+        exit "$code"
