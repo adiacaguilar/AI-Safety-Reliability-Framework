@@ -152,3 +152,32 @@ def test_incompatible_reports_are_rejected() -> None:
     no_shared = run_eval(DATA, answers(GOOD), [ForbiddenContent(["z"])])
     with pytest.raises(ValueError, match="share no scorers"):
         compare(report(GOOD), no_shared, GatePolicy())
+
+
+def test_significant_regression_fails_gate_even_within_tolerance() -> None:
+    big = ds(*(case(f"c{i}", input_=f"q{i}", expected="a") for i in range(40)))
+    base = run_eval(big, lambda _: "a", [ExactMatch()])
+    broken = {f"q{i}" for i in range(8)}
+    cand = run_eval(big, lambda q: "x" if q in broken else "a", [ExactMatch()])
+    lenient = GatePolicy(max_pass_rate_drop=0.25)
+    assert compare(base, cand, lenient).passed  # 20% drop is tolerated by threshold alone
+    strict = compare(base, cand, GatePolicy(max_pass_rate_drop=0.25, alpha=0.05))
+    assert not strict.passed
+    assert strict.p_values["exact"] == pytest.approx(2 / 256)
+    assert "McNemar p=0.0078" in strict.violations[0]
+
+
+def test_balanced_swaps_are_not_significant() -> None:
+    base = report(GOOD | {"q0": "x", "q1": "x"})
+    cand = report(GOOD | {"q2": "x", "q3": "x"})
+    result = compare(base, cand, GatePolicy(alpha=0.05))
+    assert result.p_values["exact"] == 1.0
+    assert result.passed
+
+
+def test_v1_reports_without_details_still_load() -> None:
+    raw = report(GOOD).model_dump()
+    raw["schema_version"] = 1
+    for r in raw["results"]:
+        r.pop("details")
+    assert EvalReport.model_validate(raw).results[0].details == {}

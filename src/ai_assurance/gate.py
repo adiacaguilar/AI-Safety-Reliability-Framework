@@ -7,6 +7,7 @@ from collections import defaultdict
 from pydantic import BaseModel, ConfigDict, Field
 
 from ai_assurance.report import EvalReport
+from ai_assurance.stats import mcnemar_exact
 
 
 class GatePolicy(BaseModel):
@@ -15,6 +16,9 @@ class GatePolicy(BaseModel):
     max_pass_rate_drop: float = Field(default=0.0, ge=0, le=1)
     max_error_rate_increase: float = Field(default=0.0, ge=0, le=1)
     min_pass_rate: dict[str, float] = Field(default_factory=dict)
+    alpha: float | None = Field(default=None, gt=0, lt=1)
+    """If set, a regression that is significant under McNemar's exact test (p < alpha, more
+    regressions than fixes) is a violation even when it is within ``max_pass_rate_drop``."""
 
 
 class ScorerDelta(BaseModel):
@@ -37,6 +41,7 @@ class GateResult(BaseModel):
     deltas: list[ScorerDelta]
     regressed_cases: dict[str, list[str]]
     fixed_cases: dict[str, list[str]]
+    p_values: dict[str, float]
 
 
 def _majority_pass(report: EvalReport, scorer: str) -> dict[str, bool]:
@@ -59,6 +64,7 @@ def compare(baseline: EvalReport, candidate: EvalReport, policy: GatePolicy) -> 
     deltas: list[ScorerDelta] = []
     regressed: dict[str, list[str]] = {}
     fixed: dict[str, list[str]] = {}
+    p_values: dict[str, float] = {}
 
     for s in shared:
         b, c = baseline.summary[s].pass_rate, candidate.summary[s].pass_rate
@@ -71,6 +77,13 @@ def compare(baseline: EvalReport, candidate: EvalReport, policy: GatePolicy) -> 
         common = sorted(set(bp) & set(cp))
         regressed[s] = [cid for cid in common if bp[cid] and not cp[cid]]
         fixed[s] = [cid for cid in common if not bp[cid] and cp[cid]]
+        p = mcnemar_exact(len(regressed[s]), len(fixed[s]))
+        p_values[s] = p
+        if policy.alpha is not None and p < policy.alpha and len(regressed[s]) > len(fixed[s]):
+            violations.append(
+                f"{s}: statistically significant regression "
+                f"({len(regressed[s])} regressed vs {len(fixed[s])} fixed, McNemar p={p:.4f})"
+            )
 
     for s, floor in sorted(policy.min_pass_rate.items()):
         if s not in candidate.summary:
@@ -92,4 +105,5 @@ def compare(baseline: EvalReport, candidate: EvalReport, policy: GatePolicy) -> 
         deltas=deltas,
         regressed_cases=regressed,
         fixed_cases=fixed,
+        p_values=p_values,
     )

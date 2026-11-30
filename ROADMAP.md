@@ -6,12 +6,12 @@ Items move to ✅ only when implemented and tested.
 - ✅ Dataset format, deterministic + safety scorers, runner, statistics, reports, regression gate, CLI
 - ✅ CI (lint, strict types, tests on 3.12/3.13, build smoke, pip-audit, dependency review, CodeQL)
 
-## Phase 2 — Model-graded and adversarial evaluation 🔜
-- LLM-as-judge scorers via the Unified-AI-Platform contract, with judge-agreement calibration
-- Prompt-injection and data-exfiltration suites for agent targets
-- McNemar paired significance test in the gate
+## Phase 2 — Model-graded and adversarial evaluation ✅ (v0.2.0)
+- ✅ `ModelJudge` and judge-agreement calibration (accuracy, Cohen's kappa)
+- ✅ Canary-based prompt-injection suite, run live on two local models
+- ✅ Exact McNemar test in the gate (`--alpha`)
 
-## Phase 3 — Continuous assurance ⏳
-- Concurrent runner with per-call timeouts and cost accounting
-- HTML reports and trend tracking across releases
+## Phase 3 — Continuous assurance 🔜
+- Concurrent runner with per-call timeouts
+- Self-contained HTML report
 - GitHub Action wrapper for `ai-assure gate`
