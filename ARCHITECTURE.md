@@ -1,0 +1,98 @@
+# Architecture — AI Safety & Reliability Framework
+
+> Describes the implementation at **v0.1.0**. Sections marked *Planned* are not implemented.
+
+## 1. Purpose and scope
+
+A library and CLI to (1) evaluate any `str → str` target on a dataset, (2) summarise results with
+uncertainty, and (3) gate releases on regressions. The framework is model-agnostic: a target can
+wrap an API call, an agent run or a deterministic function.
+
+## 2. Components
+
+| Module | Responsibility |
+|---|---|
+| `dataset.py` | `EvalCase`, `Dataset`; JSONL parsing with line-numbered errors, size cap, duplicate detection, tag filters |
+| `scorers.py` | `Scorer` protocol; `ExactMatch`, `Contains`, `NumericMatch`, `RegexMatch`, `ForbiddenContent` |
+| `runner.py` | `run_eval`: config pre-validation, repeats, error capture, latency measurement |
+| `stats.py` | `wilson_interval`, `bootstrap_mean_ci`, `percentile` |
+| `report.py` | `CaseResult`, `ScorerSummary`, `EvalReport` (versioned JSON schema) |
+| `gate.py` | `GatePolicy`, `compare`, `GateResult` |
+| `targets.py` | `module:function` resolution; reference targets (restricted-AST calculator) |
+| `cli.py` | `ai-assure run | gate` |
+
+Dependency direction: `cli → {runner, gate, targets} → report → stats`; `runner → scorers → dataset`; `errors` is a leaf.
+
+## 3. Evaluation flow
+
+```mermaid
+sequenceDiagram
+    participant C as Caller / CLI
+    participant R as run_eval
+    participant T as Target
+    participant S as Scorers
+    C->>R: dataset, target, scorers, repeats
+    R->>R: validate: scorers unique, expected present where required
+    loop repeat × case
+        R->>T: target(case.input)
+        alt returns str
+            R->>S: score(output, case) for each scorer
+        else raises / non-str
+            R->>R: record error, all scorers = fail
+        end
+    end
+    R->>R: EvalReport.build → Wilson CI, bootstrap CI, error rate, p50/p95
+    R-->>C: EvalReport
+```
+
+## 4. Gate semantics
+
+```mermaid
+flowchart TD
+    A[baseline, candidate, policy] --> B{same dataset?<br/>shared scorers?}
+    B -->|no| X[ValueError]
+    B -->|yes| C[per scorer: pass-rate drop > max_pass_rate_drop?]
+    C --> D[per scorer: majority-vote pass per case → regressed / fixed lists]
+    D --> E[floors: candidate pass rate ≥ min_pass_rate]
+    E --> F[error rate increase ≤ max_error_rate_increase]
+    F --> G[GateResult passed = no violations]
+```
+
+Per-case lists are informational and are not themselves violations. A tolerance of
+`max_pass_rate_drop` lets teams accept noise while still seeing exactly which cases flipped.
+
+## 5. Statistical choices
+
+- **Wilson score interval** for pass rates: stays within [0,1] and is well-behaved at small n and at extreme proportions, both common in evals (verified against a reference value for 8/10).
+- **Percentile bootstrap** (2000 resamples, fixed seed) for mean scores: no distributional assumptions; deterministic so reports are reproducible.
+- **Nearest-rank** percentiles for latency: an observed value, never interpolated.
+
+## 6. Security boundaries
+
+| Boundary | Trust | Control |
+|---|---|---|
+| Dataset files | Untrusted content | Size cap before reading; strict schema (unknown fields rejected); field length limits; errors cite line numbers but do not execute anything |
+| Target outputs | Untrusted | Type-checked (`str`); only consumed by scorers; regex patterns come from the operator, never from data |
+| `--target module:function` | **Trusted code** | Spec format validated by regex, but importing a module executes it. Equivalent to running a Python script: never pass untrusted specs |
+| Reference calculator | Untrusted prompt text | Restricted AST evaluator (numeric literals and + − × ÷ only); no `eval`; `**` rejected to prevent exponent-based resource exhaustion |
+| Regex scorers | Operator-supplied | 500-character pattern limit. Python `re` is backtracking; catastrophic patterns remain the operator's responsibility |
+| Reports | May contain model outputs | Written only where the caller says; treat as potentially sensitive |
+
+## 7. Operational considerations
+
+- Reports carry `schema_version` so future changes can be migrated.
+- Running the gate in CI: produce `candidate.json` in the pipeline, keep `baseline.json` as a versioned artifact, and run `ai-assure gate`; exit code 1 blocks the merge.
+- Cost control: config errors are detected before the first target call.
+
+## 8. Planned architecture
+
+```mermaid
+flowchart LR
+    S[Suites: capability, safety, adversarial<br/><i>planned</i>] --> RUN[run_eval]
+    J[Model-graded scorers + judge calibration<br/><i>planned</i>] --> RUN
+    RUN --> REP[Reports]
+    REP --> M[McNemar paired test in gate<br/><i>planned</i>]
+    REP --> H[HTML / trend dashboard<br/><i>planned</i>]
+```
+
+Decisions: [`docs/design-decisions/`](docs/design-decisions/).
