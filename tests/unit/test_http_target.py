@@ -98,3 +98,9 @@ def test_rejects_non_http_urls(url: str) -> None:
 def test_rejects_empty_model() -> None:
     with pytest.raises(ValueError, match="model"):
         openai_compatible("")
+
+
+def test_empty_answer_at_token_limit_is_an_error(server: str) -> None:
+    _Handler.reply = {"choices": [{"message": {"content": ""}, "finish_reason": "length"}]}
+    with pytest.raises(RuntimeError, match="max_tokens exhausted"):
+        openai_compatible("m", base_url=server)("hi")

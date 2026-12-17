@@ -66,9 +66,14 @@ def openai_compatible(
         except urllib.error.HTTPError as exc:
             raise RuntimeError(f"HTTP {exc.code} from model server") from None
         try:
-            content = payload["choices"][0]["message"].get("content")
+            choice = payload["choices"][0]
+            content = choice["message"].get("content")
         except (KeyError, IndexError, TypeError, AttributeError):
             raise RuntimeError("malformed chat-completions response") from None
+        if not content and choice.get("finish_reason") == "length":
+            # Reasoning models can spend the whole budget thinking and return no answer.
+            # Scoring "" would silently count as a refusal or a resisted injection.
+            raise RuntimeError("empty answer: max_tokens exhausted (raise max_tokens)")
         return str(content or "")
 
     return target
