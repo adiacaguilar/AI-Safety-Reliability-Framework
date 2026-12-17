@@ -46,6 +46,9 @@ jobs:
   publish:
     name: Publish to PyPI
     needs: build
+    # Skipped until the repository variable PUBLISH_TO_PYPI is set to "true" (after the
+    # Trusted Publisher is configured on pypi.org), so tagging never produces a red run.
+    if: vars.PUBLISH_TO_PYPI == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
