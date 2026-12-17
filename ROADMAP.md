@@ -16,6 +16,13 @@ Items move to ✅ only when implemented and tested.
 - ✅ Self-contained HTML report
 - ✅ GitHub Action wrapper for `ai-assure gate` (self-tested in CI)
 
+## Phase 4 — Measured evidence (v0.4.0)
+- ✅ OpenAI-compatible HTTP target in the package
+- ✅ XSTest adapter, refusal scorer validated against 2,250 human labels (S1)
+- ✅ Published system-prompt changes through the gate (S2); gate calibration study (S3)
+- ⏳ Live ship-decision study: prompt-injection defence vs over-refusal (S4)
+- ⏳ PyPI release via Trusted Publishing
+
 ## Future (unscheduled)
 - Trend tracking across releases
 - Jailbreak and data-exfiltration suites for agent targets

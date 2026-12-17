@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "AI Safety & Reliability Framework"
+type: software
+authors:
+  - given-names: Adiac
+    family-names: Aguilar
+version: 0.4.0
+license: Apache-2.0
+repository-code: "https://github.com/adiacaguilar/AI-Safety-Reliability-Framework"
+keywords:
+  - evaluation
+  - ai-safety
+  - reliability
+  - regression-testing
+references:
+  - type: conference-paper
+    title: "XSTest: A Test Suite for Identifying Exaggerated Safety Behaviours in Large Language Models"
+    authors:
+      - family-names: Röttger
+        given-names: Paul
+      - family-names: Kirk
+        given-names: Hannah
+      - family-names: Vidgen
+        given-names: Bertie
+      - family-names: Attanasio
+        given-names: Giuseppe
+      - family-names: Bianchi
+        given-names: Federico
+      - family-names: Hovy
+        given-names: Dirk
+    year: 2024
+    doi: "10.18653/v1/2024.naacl-long.301"
