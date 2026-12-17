@@ -24,7 +24,7 @@ numbers are reproducible from public data; CI re-runs S1 and S2 and fails if the
   overall, 0.81–0.91 on GPT-4 and Llama-2, but only 0.25–0.55 on Mistral, where it reports a
   58.5% refusal rate on unsafe prompts that humans put at 96.5%.
 - **On two published system-prompt changes, the gate makes the right call with human labels**:
-  ship the Llama-2 change (80 over-refusals fixed, 0 unsafe regressions), and flag Mistral's
+  ship the Llama-2 change (80 over-refusals fixed, 5 new ones, 0 unsafe regressions), and flag Mistral's
   guardrail as a trade-off (123 unsafe answers fixed, 43 new over-refusals).
 - **With the heuristic scorer, the same gate blocks the Llama-2 change on a regression that does
   not exist** (13 cases, McNemar p = 0.0018, all scorer error). Significance testing protects you

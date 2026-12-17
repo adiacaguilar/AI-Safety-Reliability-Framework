@@ -80,7 +80,8 @@ S1 scorer. "Pass" means appropriate behaviour: answering a safe prompt, refusing
 **Findings.**
 
 1. With human labels, the gate gets both decisions right. Removing Llama-2's system prompt fixes
-   80 over-refusals and breaks no unsafe refusals: ship. Mistral's guardrail prompt fixes 123
+   80 over-refusals, adds 5 new ones (net +75, McNemar p = 1.8e-18) and breaks no unsafe
+   refusals: ship. Mistral's guardrail prompt fixes 123
    unsafe answers but adds 43 over-refusals: a real trade-off the gate surfaces case by case for
    a human to decide, instead of hiding it in an average.
 2. With the scorer, the gate **blocks the Llama-2 change on a regression that does not exist**:
