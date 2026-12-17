@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). SemVer; pre-1.0 minor versions may break APIs.
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-17
 ### Added
 - `ai_assurance.http_target.openai_compatible`: a standard-library target for OpenAI-compatible
   chat-completions servers; API key read from an environment variable at call time.

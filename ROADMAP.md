@@ -20,7 +20,7 @@ Items move to ✅ only when implemented and tested.
 - ✅ OpenAI-compatible HTTP target in the package
 - ✅ XSTest adapter, refusal scorer validated against 2,250 human labels (S1)
 - ✅ Published system-prompt changes through the gate (S2); gate calibration study (S3)
-- ⏳ Live ship-decision study: prompt-injection defence vs over-refusal (S4)
+- ⏳ Live ship-decision study (S4): script ready; first qwen run invalid (empty answers), not yet rerun
 - ⏳ PyPI release via Trusted Publishing
 
 ## Future (unscheduled)
