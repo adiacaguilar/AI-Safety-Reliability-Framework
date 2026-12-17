@@ -1,6 +1,6 @@
 [project]
 name = "ai-safety-reliability-framework"
-version = "0.3.0"
+version = "0.4.0"
 description = "Evaluation harness with statistical reporting and regression gates for AI systems."
 readme = "README.md"
 license = "Apache-2.0"
@@ -9,7 +9,7 @@ authors = [{ name = "Adiac Aguilar" }]
 requires-python = ">=3.12"
 keywords = ["evaluation", "reliability", "ai-safety", "regression-testing"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Typing :: Typed",
@@ -57,12 +57,13 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S311", "S603", "PLR2004", "ARG"]
 "examples/**" = ["T201"]
+"benchmarks/**" = ["T201", "INP001"]
 
 [tool.mypy]
 strict = true
 python_version = "3.12"
 plugins = ["pydantic.mypy"]
-files = ["src", "tests", "examples"]
+files = ["src", "tests", "examples", "benchmarks"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

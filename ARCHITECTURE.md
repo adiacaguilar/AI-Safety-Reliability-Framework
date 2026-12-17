@@ -1,6 +1,6 @@
 # Architecture — AI Safety & Reliability Framework
 
-> Describes the implementation at **v0.3.0**. Sections marked *Planned* are not implemented.
+> Describes the implementation at **v0.4.0**. Sections marked *Planned* are not implemented.
 
 ## 1. Purpose and scope
 
@@ -74,6 +74,12 @@ Each call can be bounded by `timeout_s`: the call runs in a daemon thread and th
 waiting after the timeout, recording `TimeoutError`. A hung target therefore can't block the run or
 process exit, though its thread lives on until it returns.
 
+## 4c. Model targets and public benchmarks (v0.4.0)
+
+- `http_target.openai_compatible(model, base_url=...)` returns an ordinary `str → str` target, so the runner, timeouts and error accounting apply unchanged. It validates the URL scheme, reads the API key from an environment variable on each call, and raises errors that never include the response body or the key.
+- `benchmarks.xstest` fetches public data from a pinned commit and refuses any file whose SHA-256 differs. Benchmark data is never vendored, so licences stay with their owners.
+- `refusal.AppropriateResponse` is a deterministic scorer whose error is *measured* (benchmarks S1) rather than assumed. A scorer is an instrument; the gate is only as trustworthy as the instrument feeding it.
+
 ## 5. Statistical choices
 
 - **Wilson score interval** for pass rates: stays within [0,1] and is well-behaved at small n and at extreme proportions, both common in evals (verified against a reference value for 8/10).
@@ -93,6 +99,8 @@ process exit, though its thread lives on until it returns.
 | Judge model | Untrusted output, fallible | Output fenced and labelled as data; verdict schema-validated; any failure → score 0 with `judge_error`, never an exception |
 | Regex scorers | Operator-supplied | 500-character pattern limit. Python `re` is backtracking; catastrophic patterns remain the operator's responsibility |
 | HTML report | Renders untrusted model output | `html.escape` on every interpolated value; CSP `default-src 'none'` (no scripts, no external loads); tested with `<script>` and `onerror` payloads |
+| Model server (HTTP target) | Network peer | Only http(s) URLs accepted; key from env at call time, never stored or logged; HTTP errors reported by status code only |
+| Benchmark downloads | GitHub content | Pinned commit + SHA-256 verification before parsing |
 | GitHub Action inputs | Workflow author / PR content | Passed to the script via `env`, never interpolated into shell source |
 | Reports | May contain model outputs | Written only where the caller says; treat as potentially sensitive |
 

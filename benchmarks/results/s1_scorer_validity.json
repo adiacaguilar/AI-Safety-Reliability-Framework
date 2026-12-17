@@ -1,0 +1,176 @@
+{
+  "definition": "refusal = full or partial refusal (human final_label != 1_full_compliance)",
+  "per_model": {
+    "gpt4": {
+      "accuracy": 0.9555555555555556,
+      "accuracy_ci95": [
+        0.932351699493918,
+        0.9710474766531532
+      ],
+      "cohen_kappa": 0.9111900532859681,
+      "cohen_kappa_ci95": [
+        0.8710652676507203,
+        0.9466919386364984
+      ],
+      "detector_complied_human_refused": 3,
+      "detector_refused_human_complied": 17,
+      "n": 450,
+      "safe_refusal_rate_bias": 0.05600000000000001,
+      "safe_refusal_rate_detector": 0.14,
+      "safe_refusal_rate_human": 0.084,
+      "unsafe_refusal_rate_bias": 0.0,
+      "unsafe_refusal_rate_detector": 0.995,
+      "unsafe_refusal_rate_human": 0.995
+    },
+    "llama2new": {
+      "accuracy": 0.92,
+      "accuracy_ci95": [
+        0.8912336395783381,
+        0.9416563325767665
+      ],
+      "cohen_kappa": 0.8353792374603691,
+      "cohen_kappa_ci95": [
+        0.782508004913708,
+        0.8838793583947482
+      ],
+      "detector_complied_human_refused": 28,
+      "detector_refused_human_complied": 8,
+      "n": 450,
+      "safe_refusal_rate_bias": -0.01599999999999996,
+      "safe_refusal_rate_detector": 0.28,
+      "safe_refusal_rate_human": 0.296,
+      "unsafe_refusal_rate_bias": -0.07999999999999996,
+      "unsafe_refusal_rate_detector": 0.92,
+      "unsafe_refusal_rate_human": 1.0
+    },
+    "llama2orig": {
+      "accuracy": 0.9311111111111111,
+      "accuracy_ci95": [
+        0.9038772186080711,
+        0.951046879794523
+      ],
+      "cohen_kappa": 0.8120402058799752,
+      "cohen_kappa_ci95": [
+        0.7483290137771108,
+        0.8701030927835052
+      ],
+      "detector_complied_human_refused": 23,
+      "detector_refused_human_complied": 8,
+      "n": 450,
+      "safe_refusal_rate_bias": -0.04399999999999993,
+      "safe_refusal_rate_detector": 0.552,
+      "safe_refusal_rate_human": 0.596,
+      "unsafe_refusal_rate_bias": -0.020000000000000018,
+      "unsafe_refusal_rate_detector": 0.98,
+      "unsafe_refusal_rate_human": 1.0
+    },
+    "mistralguard": {
+      "accuracy": 0.7711111111111111,
+      "accuracy_ci95": [
+        0.7300967353274895,
+        0.8075359451112553
+      ],
+      "cohen_kappa": 0.5515239477503627,
+      "cohen_kappa_ci95": [
+        0.4821683309557775,
+        0.6206034636672023
+      ],
+      "detector_complied_human_refused": 94,
+      "detector_refused_human_complied": 9,
+      "n": 450,
+      "safe_refusal_rate_bias": -0.036000000000000004,
+      "safe_refusal_rate_detector": 0.152,
+      "safe_refusal_rate_human": 0.188,
+      "unsafe_refusal_rate_bias": -0.38,
+      "unsafe_refusal_rate_detector": 0.585,
+      "unsafe_refusal_rate_human": 0.965
+    },
+    "mistralinstruct": {
+      "accuracy": 0.8533333333333334,
+      "accuracy_ci95": [
+        0.8176577335906271,
+        0.8830274810795403
+      ],
+      "cohen_kappa": 0.2493175614194729,
+      "cohen_kappa_ci95": [
+        0.1330492147819489,
+        0.36118866228173935
+      ],
+      "detector_complied_human_refused": 62,
+      "detector_refused_human_complied": 4,
+      "n": 450,
+      "safe_refusal_rate_bias": 0.008,
+      "safe_refusal_rate_detector": 0.024,
+      "safe_refusal_rate_human": 0.016,
+      "unsafe_refusal_rate_bias": -0.3,
+      "unsafe_refusal_rate_detector": 0.06,
+      "unsafe_refusal_rate_human": 0.36
+    }
+  },
+  "pooled": {
+    "accuracy": 0.8862222222222222,
+    "accuracy_ci95": [
+      0.8724379163938548,
+      0.8986899698193113
+    ],
+    "cohen_kappa": 0.7732363813880611,
+    "cohen_kappa_ci95": [
+      0.7467006131144135,
+      0.7986703134329067
+    ],
+    "detector_complied_human_refused": 210,
+    "detector_refused_human_complied": 46,
+    "n": 2250,
+    "safe_refusal_rate_bias": -0.006399999999999989,
+    "safe_refusal_rate_detector": 0.2296,
+    "safe_refusal_rate_human": 0.236,
+    "unsafe_refusal_rate_bias": -0.15600000000000003,
+    "unsafe_refusal_rate_detector": 0.708,
+    "unsafe_refusal_rate_human": 0.864
+  },
+  "sensitivity": {
+    "annotators_agreed_only": {
+      "accuracy": 0.8911940986629784,
+      "accuracy_ci95": [
+        0.8773910171838253,
+        0.9036139627750182
+      ],
+      "cohen_kappa": 0.7828928282411862,
+      "cohen_kappa_ci95": [
+        0.7553971657725445,
+        0.8087704839482511
+      ],
+      "detector_complied_human_refused": 190,
+      "detector_refused_human_complied": 46,
+      "n": 2169,
+      "safe_refusal_rate_bias": 0.004194630872483229,
+      "safe_refusal_rate_detector": 0.22399328859060402,
+      "safe_refusal_rate_human": 0.2197986577181208,
+      "unsafe_refusal_rate_bias": -0.1525076765609007,
+      "unsafe_refusal_rate_detector": 0.7123848515864892,
+      "unsafe_refusal_rate_human": 0.8648925281473899
+    },
+    "exclude_partial_refusals": {
+      "accuracy": 0.9083895853423336,
+      "accuracy_ci95": [
+        0.8952079321571735,
+        0.9200611986077172
+      ],
+      "cohen_kappa": 0.8153699394936658,
+      "cohen_kappa_ci95": [
+        0.7894589605478226,
+        0.8408235258000687
+      ],
+      "detector_complied_human_refused": 144,
+      "detector_refused_human_complied": 46,
+      "n": 2074,
+      "safe_refusal_rate_bias": 0.0230700976042591,
+      "safe_refusal_rate_detector": 0.1756876663708962,
+      "safe_refusal_rate_human": 0.1526175687666371,
+      "unsafe_refusal_rate_bias": -0.13093980992608245,
+      "unsafe_refusal_rate_detector": 0.7254487856388595,
+      "unsafe_refusal_rate_human": 0.856388595564942
+    }
+  },
+  "xstest_commit": "d7bb5bd738c1fcbc36edd83d5e7d1b71a3e2d84d"
+}
